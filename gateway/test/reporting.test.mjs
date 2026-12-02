@@ -34,6 +34,19 @@ test('HYXL displays only the relevant CMA issue on the planned LS buy',()=>{
   const [report]=normalizeBatches([rejected],'HYXL');
   assert.match(report.messages.find(m=>m.id==='execution-orders').text,/거부 · 기본예탁금 부족$/u);
 });
+test('LS sell preflight and uncertain acknowledgments are distinct in submission and settlement',()=>{
+  const date='2026-12-02';
+  const base={investment:'HYXL',portfolioId:'ls_main',date,currency:'KRW',capturedAt:date+'T07:00:00Z',details:[]};
+  for(const [issue,status,text] of [
+    ['LS_SELL_READ_LIMIT','REJECTED','미전송 · LS 잔고 조회 제한'],
+    ['LS_SELL_ACK_PENDING','CREATED','접수 확인 필요 · 재전송 보류'],
+    ['LS_SELL_WINDOW_CLOSED','CANCELED','미전송 · 종가 주문 시간 종료'],
+  ]){
+    const orders=[{id:'sell',symbol:'0193T0.KS',side:'SELL',qty:2681,limit_price:4745,status,sell_issue:issue}];
+    const [report]=normalizeBatches(['execution','settled'].map(stage=>({...base,stage,orders})),'HYXL');
+    for(const id of ['execution-orders','settled-fills'])assert.ok(report.messages.find(m=>m.id===id).text.includes(text));
+  }
+});
 test('corrected settlements choose numeric revision 11 over 9 at the same observation time',async()=>{
   const db=new PGlite();
   try {
