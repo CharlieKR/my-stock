@@ -47,6 +47,19 @@ test('LS sell preflight and uncertain acknowledgments are distinct in submission
     for(const id of ['execution-orders','settled-fills'])assert.ok(report.messages.find(m=>m.id===id).text.includes(text));
   }
 });
+test('HYXL shows the broker price band skip in both submission and settlement',()=>{
+  const date='2026-12-02';
+  for(const [portfolioId,side,issue,expected] of [
+    ['ls_main','BUY','below_lower','하한가 미만'], ['kiwoom_main','SELL','above_upper','상한가 초과'],
+    ['ls_main','SELL','unavailable','가격제한폭 확인 불가'],
+  ]){
+    const orders=[{id:'price-rule',symbol:'0193T0.KS',side,qty:2,limit_price:5000,status:'CANCELED',price_limit_issue:issue}];
+    const [report]=normalizeBatches(['execution','settled'].map(stage=>({
+      investment:'HYXL',portfolioId,date,currency:'KRW',capturedAt:date+'T07:00:00Z',stage,details:[],orders,
+    })),'HYXL');
+    for(const id of ['execution-orders','settled-fills'])assert.ok(report.messages.find(m=>m.id===id).text.includes('미전송 · '+expected));
+  }
+});
 test('corrected settlements choose numeric revision 11 over 9 at the same observation time',async()=>{
   const db=new PGlite();
   try {

@@ -66,7 +66,7 @@ const statusLabel=status=>{
   return status??'';
 };
 function submissionLabel(order,investment){
-  if(investment!=='SOXL')return lsSellIssue(order)??lsBasicDepositRejection(order)??(statusLabel(order.status)||'제출');
+  if(investment!=='SOXL')return priceLimitIssue(order)??lsSellIssue(order)??lsBasicDepositRejection(order)??(statusLabel(order.status)||'제출');
   // Registration is a historical event. A later fill/cancellation cannot undo
   // the broker's acceptance; its outcome belongs in the result card.
   const status=String(order.status??'').toUpperCase();
@@ -75,6 +75,15 @@ function submissionLabel(order,investment){
   if(['REJECTED','FAILED'].includes(status))return '거부';
   if(['SKIPPED','CANCELED','CANCELLED'].includes(status))return '미제출';
   return '제출 대기';
+}
+function priceLimitIssue(order){
+  if(order.status!=='CANCELED'||order.broker_order_id||Number(order.filled_qty)>0)return null;
+  switch(order.price_limit_issue){
+    case 'above_upper': return '미전송 · 상한가 초과';
+    case 'below_lower': return '미전송 · 하한가 미만';
+    case 'unavailable': return '미전송 · 가격제한폭 확인 불가';
+    default: return null;
+  }
 }
 function lsSellIssue(order){
   if(order.portfolioId!=='ls_main'||order.side!=='SELL'||order.broker_order_id||Number(order.filled_qty)>0)return null;
@@ -181,7 +190,7 @@ function timelineMessages(day){
       const sections=[fillLines.length?fillLines.join('\n'):'체결 없음'];
       if(unfilled.length)sections.push('미체결/거부\n'+groupedOrderLines(unfilled,o=>{
         const status=String(o.status??'').toUpperCase();
-        return lsSellIssue(o)??lsBasicDepositRejection(o)??(['REJECTED','FAILED'].includes(status)?'거부':
+        return priceLimitIssue(o)??lsSellIssue(o)??lsBasicDepositRejection(o)??(['REJECTED','FAILED'].includes(status)?'거부':
           ['CANCELED','CANCELLED'].includes(status)?'취소':'미체결');
       }).join('\n'));
       messages.push({id:'settled-fills',date,text:'체결 결과\n'+sections.join('\n\n')});
