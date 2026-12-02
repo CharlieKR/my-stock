@@ -13,7 +13,7 @@ struct OrderPreview: Identifiable {
     return "\(quantity)주\(separator)\(price)"
   }
   var isUnfilled: Bool {
-    ["미체결", "거부", "취소", "실패"].contains { type.contains($0) }
+    ["미체결", "거부", "거절", "취소", "실패", "미전송", "미제출"].contains { type.contains($0) }
   }
 }
 

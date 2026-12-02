@@ -69,6 +69,22 @@ import Testing
   #expect(!result.orderPreviews[0].isUnfilled)
   #expect(result.orderPreviews[1].isUnfilled)
 }
+@Test func settlementMarksOnlyTheUnexecutedQuantityAndConfirmedNonTrades() {
+  let message = ThreadMessage(id: "settled-fills", text: """
+    체결 결과
+    - 매도 KODEX 40주 @ ₩4,935 / ₩197,400 지정가 · 체결 완료
+    미체결/거부
+    - 매도 KODEX 60주 @ ₩4,745 / ₩284,700 LOC · 미체결
+    - 매도 ACE 3주 @ ₩8,000 / ₩24,000 LOC · 미전송 · 상한가 초과
+    - 매도 KODEX 4주 @ ₩4,500 / ₩18,000 LOC · 미전송 · LS 잔고 조회 제한
+    - 매수 KODEX 1주 @ ₩4,745 / ₩4,745 LOC · 거부 · 기본예탁금 부족
+    - 매도 ACE 1주 @ ₩5,000 / ₩5,000 LOC · 취소
+    - 매도 ACE 2주 @ ₩5,000 / ₩10,000 LOC · 접수 확인 필요 · 재전송 보류
+    """, date: "")
+  let rows = OrderActivity.timeline([message])[0].orders
+  #expect(rows.map(\.isUnfilled) == [false, true, true, true, true, true, false])
+}
+
 @Test func showsActualFillMethodsWithoutMarkingSuccessfulExecutionsUnfilled() {
   let result = ThreadMessage(id: "fills", text:
     "체결 결과\n- 매수 SOXL 4주 @ $100 / $400 지정가 · 체결 완료\n- 매수 SOXL 6주 @ $110 / $660 LOC · 체결 완료\n- 매도 SOXL 2주 @ $120 / $240 시장가 · 체결 완료", date: "")

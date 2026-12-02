@@ -361,6 +361,7 @@ struct DailyView: View {
 
 struct ThreadSection: View {
   let report: DailyReport
+  @ScaledMetric(relativeTo: .subheadline) private var slashHeight: CGFloat = 26
   @Environment(ReportStore.self) private var store
   @AppStorage("hideAmounts") private var hidden = false
   @State private var thread: ThreadEnvelope?
@@ -448,13 +449,15 @@ struct ThreadSection: View {
         if !orders.isEmpty {
           VStack(spacing: 16) {
             ForEach(orders) { order in
+              let slash = message.activityTitle == "체결 결과" && order.isUnfilled
+              let strikeText = order.isUnfilled && !slash
               HStack(alignment: .top, spacing: 10) {
                 Pill(text: order.side, color: order.side == "매수" ? .inspectionAccent : .red)
                 VStack(alignment: .leading, spacing: 5) {
                   Text(order.name).font(.subheadline.weight(.semibold))
-                    .strikethrough(order.isUnfilled, color: .red)
+                    .strikethrough(strikeText, color: .red)
                   Text(order.quantityPriceLabel).font(.caption)
-                    .foregroundStyle(.secondary).strikethrough(order.isUnfilled, color: .red)
+                    .foregroundStyle(.secondary).strikethrough(strikeText, color: .red)
                   if !order.type.isEmpty {
                     Text(order.type).font(.caption2).foregroundStyle(
                       order.isUnfilled ? Color.red : Color.secondary)
@@ -466,7 +469,20 @@ struct ThreadSection: View {
                 }
                 Text(order.amount).font(.subheadline.weight(.medium)).monospacedDigit()
                   .lineLimit(1).minimumScaleFactor(0.6)
-                  .strikethrough(order.isUnfilled, color: .red)
+                  .strikethrough(strikeText, color: .red)
+              }
+              .overlay(alignment: .top) {
+                if slash {
+                  SwiftUI.Canvas { context, size in
+                    var line = Path()
+                    line.move(to: CGPoint(x: 0, y: size.height - 1))
+                    line.addLine(to: CGPoint(x: size.width, y: 1))
+                    context.stroke(line, with: .color(.red), lineWidth: 1.25)
+                  }
+                  .frame(height: slashHeight)
+                  .allowsHitTesting(false)
+                  .accessibilityHidden(true)
+                }
               }
             }
           }.padding(.top, 16)
